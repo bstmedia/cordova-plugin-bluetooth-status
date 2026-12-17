@@ -18,8 +18,9 @@ import android.content.pm.PackageManager;
 import android.util.Log;
 
 public class BluetoothStatus extends CordovaPlugin {
-    private static CordovaWebView mwebView;
-    private static CordovaInterface mcordova;
+	private CordovaWebView mwebView;
+	private CordovaInterface mcordova;
+	private Context receiverContext;
 
     private static final String LOG_TAG = "BluetoothStatus";
     private BluetoothManager bluetoothManager;
@@ -40,12 +41,20 @@ public class BluetoothStatus extends CordovaPlugin {
         return false;
     }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
+	@Override
+	public void onDestroy() {
+		super.onDestroy();
 
-        mcordova.getActivity().unregisterReceiver(mReceiver);
-    }
+		if (receiverContext != null) {
+			try {
+				receiverContext.unregisterReceiver(mReceiver);
+			} catch (IllegalArgumentException e) {
+				Log.w(LOG_TAG, "Receiver not registered", e);
+			} finally {
+				receiverContext = null;
+			}
+		}
+	}
 
     @Override
     public void initialize(CordovaInterface cordova, CordovaWebView webView) {
@@ -59,7 +68,9 @@ public class BluetoothStatus extends CordovaPlugin {
 
         // Register for broadcasts on BluetoothAdapter state change
         IntentFilter filter = new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
-        mcordova.getActivity().registerReceiver(mReceiver, filter);
+        Context context = mcordova.getActivity();
+		context.registerReceiver(mReceiver, filter);
+		receiverContext = context;
     }
 
     private void enableBT() {
